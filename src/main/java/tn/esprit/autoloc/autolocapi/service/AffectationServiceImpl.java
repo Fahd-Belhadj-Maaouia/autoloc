@@ -15,6 +15,7 @@ import tn.esprit.autoloc.autolocapi.web.mapper.VehiculeMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
@@ -112,7 +113,7 @@ public class AffectationServiceImpl implements IAffectationService {
         Reservation reservation = reservations.get(0);
 
         // Calcul du montant total basé sur le tarif journalier du véhicule
-        long nbJours = dateDebut.until(dateFin).getDays();
+        long nbJours = ChronoUnit.DAYS.between(dateDebut, dateFin);
         if (nbJours < 1) nbJours = 1;
 
         BigDecimal montantTotal = BigDecimal.ZERO;

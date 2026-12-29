@@ -13,7 +13,7 @@ import tn.esprit.autoloc.autolocapi.service.VehiculeSchedulerService;
  * À utiliser uniquement en développement / test — à sécuriser ou retirer en production.
  */
 @RestController
-@RequestMapping("/api/scheduler")
+@RequestMapping("/scheduler")
 @RequiredArgsConstructor
 public class SchedulerController {
 

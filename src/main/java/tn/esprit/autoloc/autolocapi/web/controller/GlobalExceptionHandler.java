@@ -1,6 +1,7 @@
 package tn.esprit.autoloc.autolocapi.web.controller;
 
 import jakarta.validation.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import tn.esprit.autoloc.autolocapi.exception.ResourceNotFoundException;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -20,6 +22,7 @@ import java.util.stream.Collectors;
  * - ResourceNotFoundException        → 404 Not Found
  * - IllegalArgumentException         → 400 Bad Request
  * - MethodArgumentNotValidException  → 400 Bad Request (violations @Valid)
+ * - DataIntegrityViolationException  → 409 Conflict (doublon ou élément encore utilisé)
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -73,6 +76,22 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, Object> handleUnreadableMessage(HttpMessageNotReadableException ex) {
         return buildBody(HttpStatus.BAD_REQUEST.value(), "Le corps de la requête est invalide");
+    }
+
+    /**
+     * Déclenché quand MySQL refuse une opération qui viole une contrainte (doublon, clé étrangère).
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, Object> handleDataIntegrity(DataIntegrityViolationException ex) {
+        int codeMySql = ex.getMostSpecificCause() instanceof SQLException sql ? sql.getErrorCode() : 0;
+        String message = switch (codeMySql) {
+            case 1062 -> "Un enregistrement avec la même valeur unique existe déjà";
+            case 1451 -> "Suppression impossible : cet élément est encore utilisé par d'autres données";
+            case 1452 -> "Un élément référencé n'existe pas";
+            default -> "L'opération viole une contrainte de la base de données";
+        };
+        return buildBody(HttpStatus.CONFLICT.value(), message);
     }
 
     private Map<String, Object> buildBody(int status, String message) {
